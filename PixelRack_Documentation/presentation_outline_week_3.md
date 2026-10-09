@@ -33,7 +33,7 @@
    - Tab 4: `http://localhost:5173/konbini` (7-Eleven Japan with parked cars under Mt. Fuji).
 3. **IDE Ready in VS Code:**
    - `client/src/components/ScenePage.jsx` (Coordinate percentage positioning and ambient color filters).
-   - `server/src/routes/cars.js` (Upload, Gemini 2.5 Flash prompt engineering, alpha matting pipeline).
+   - `server/src/utils/pixelate.js` (Upload, Gemini 2.5 Flash prompt engineering, background removal pipeline).
 
 ---
 
@@ -69,7 +69,7 @@
 
 4. **Themed Interactive Scenes (1:55 - 2:20):**
    - Navigate to the **Virtual Garage (`/garage`)**:
-     - Show the 3-car parking bay.
+     - Show the 2-car parking bay.
      - Click an empty slot to demonstrate `CarPickerModal` and place a car.
      - Click the parked car to trigger the **Car Wash bubble animation**.
    - Navigate to **7-Eleven Japan (`/konbini`)**:
@@ -91,11 +91,11 @@
    - Show the `DEFAULT_CAR_FILTERS` object:
      - Explain how CSS `brightness`, `contrast`, `saturate`, `sepia`, `hue-rotate`, and `drop-shadow` are applied to car sprites to blend them atmospherically with background lighting while keeping wash and gleam particle animations on an un-tinted layer.
 
-2. **Backend & AI Pipeline (`server/src/routes/cars.js`):**
+2. **Backend & AI Pipeline (`server/src/utils/pixelate.js`):**
    - Walk through the Express route.
    - Point out the **Gemini 2.5 Flash API** prompt instructions: enforcing strict side-profile perspective, black pixel outlines, and high-contrast solid backgrounds.
-   - Show the background removal step using alpha matting and color-distance thresholding to clean stray boundary pixels.
-   - Explain the database schema: Supabase PostgreSQL connected via Prisma ORM for relational integrity between users, cars, and environment placements.
+   - Show the background removal step using @imgly/background-removal-node to clean stray boundary pixels.
+   - Explain the database schema: Neon PostgreSQL connected via Prisma 7 for relational integrity between users, cars, and environment placements.
 
 ---
 
@@ -104,7 +104,7 @@
 - **Spoken Script:**
   > "During development, I tackled three main engineering challenges:
   > 
-  > 1. **Background Bleed & Stray Pixels:** AI-generated sprites initially had fuzzy edges around spoilers and wheels. I resolved this by enforcing solid chroma backdrops in the prompt and adding an OpenCV and Rembg post-processing cleanup pass.
+  > 1. **Background Bleed & Stray Pixels:** AI-generated sprites initially had fuzzy edges around spoilers and wheels. I resolved this by enforcing solid chroma backdrops in the prompt and adding an @imgly/background-removal-node post-processing cleanup pass.
   > 2. **Responsive Slot Placement:** Fixed pixel values broke on different screen widths. Converting the entire slot mapping to normalized percentage coordinates solved scaling across all viewports.
   > 3. **Environmental Cohesion:** Placing daytime pixel sprites into a dark dusk scene made them look jarring. Adding a scene-specific CSS filter pipeline grounded the cars with realistic night contrast and warm store reflections."
 
@@ -144,18 +144,18 @@
 - **Smart Image Cropper & AI Studio:** Profile crop tool + Gemini 2.5 Flash sprite synthesis.
 - **Virtual Rack Dashboard:** Collection statistics, vehicle inspection modal, and slot management.
 - **Interactive Themed Scenes:**
-  - *Virtual Garage:* 3-bay workshop with interactive car wash water animations.
+  - *Virtual Garage:* 2-slot workshop with interactive car wash water animations.
   - *7-Eleven Japan:* Dusk lot under Mt. Fuji with arcade sparkle effects and warm ambient lighting.
 
 ### Slide 4: System Architecture & Tech Stack
-- **Client (Frontend):** React 18, Vite, Tailwind CSS, Retro Pixel Design System (`Jersey 10`, `Roboto Mono`).
-- **Server (Backend):** Node.js, Express, Multer, REST API architecture.
-- **Database & Storage:** Supabase PostgreSQL, Prisma ORM, Supabase Storage CDN.
-- **AI & Computer Vision:** Google Gemini 2.5 Flash API, Rembg / Alpha Matting post-processing.
+- **Client (Frontend):** React 19, Vite 8, Tailwind CSS v4, Retro Pixel Design System (`Jersey 10`, `Roboto Mono`).
+- **Server (Backend):** Node.js 22, Express 5, Multer, REST API architecture.
+- **Database & Auth:** Neon PostgreSQL, Prisma 7 with PrismaNeon adapter, Neon Auth for accounts.
+- **AI & Image Processing:** Google Gemini 2.5 Flash API, `@imgly/background-removal-node` fallback, `sharp` for sprite quantization.
 
 ### Slide 5: Key Technical Challenges & Engineering Solutions
 - **Challenge 1: AI Artifact & Stray Pixel Elimination**
-  - *Solution:* Tightened prompt constraints with chroma-contrast isolation and alpha-threshold cleaning.
+  - *Solution:* Tightened prompt constraints with chroma-contrast isolation and @imgly/background-removal-node cleanup.
 - **Challenge 2: Responsive Coordinate Pinning**
   - *Solution:* Replaced absolute pixel coordinates with normalized percentage-based positioning in `ScenePage.jsx`.
 - **Challenge 3: Flat Sprite Visual Mismatch**
@@ -179,4 +179,4 @@ The generated image is stored in your project at:
 - **Project Title:** PixelRack (official retro pixel art logo).
 - **Student Name:** Garcia, Seane Karl S. (CS-401, Holy Angel University).
 - **Showcase:** Real in-app screenshot of 7-Eleven Japan under Mt. Fuji with Mitsubishi Lancer Evolution VI and Porsche 911 Carrera with ambient lighting filters.
-- **Tech Stack Badges:** React 18 + Vite, Tailwind CSS, Gemini 2.5 Flash AI, Supabase + Prisma, Retro Pixel Engine.
+- **Tech Stack Badges:** React 19 + Vite 8, Tailwind CSS v4, Gemini 2.5 Flash AI, Neon + Prisma 7, Retro Pixel Engine.

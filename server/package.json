@@ -1,7 +1,7 @@
 {
-  "name": "server",
+  "name": "pixelrack-server",
   "version": "1.0.0",
-  "description": "",
+  "description": "Express API for PixelRack: authentication, car collection, environment placements, and the Gemini pixelation pipeline.",
   "main": "src/index.js",
   "type": "module",
   "scripts": {
@@ -12,9 +12,9 @@
     "format": "prettier --write .",
     "test": "node --experimental-vm-modules node_modules/.bin/jest"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "keywords": ["pixelrack", "express", "prisma", "neon", "pixel-art"],
+  "author": "Seane <grcseane@gmail.com>",
+  "license": "MIT",
   "dependencies": {
     "@google/genai": "^2.21.0",
     "@imgly/background-removal-node": "^1.4.5",

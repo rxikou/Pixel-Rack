@@ -1,4 +1,4 @@
-﻿# Render blueprint for the PixelRack API.
+# Render blueprint for the PixelRack API.
 # The client is deployed separately on Vercel from the client/ directory.
 services:
   - type: web
@@ -13,7 +13,7 @@ services:
       - key: NODE_VERSION
         value: 22.18.0
       - key: PIXELATION_ENABLED
-        value: "true"
+        value: "false"
       - key: PIXELATION_PROVIDER
         value: "gemini"
       - key: GEMINI_IMAGE_MODEL

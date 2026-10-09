@@ -1,14 +1,15 @@
 # Technical Architecture & Stack
 
 ## 1. Frontend
-* Framework: React (via Vite)
-* Styling: Vanilla CSS Modules or Tailwind CSS (restricted to the pixel color palette).
+* Framework: React 19 (via Vite 8)
+* Styling: Tailwind CSS v4, configured with `@theme` tokens in CSS rather than a config file.
 * State Management: React Context API (for global user state) and standard Hooks.
-* Image Handling: HTML5 File API for uploads.
+* Image Handling: HTML5 File API and Canvas API for uploads and interactive cropping.
+* Prop Validation: PropTypes (no TypeScript).
 
 ## 2. Backend
-* Runtime Environment: Node.js
-* Web Framework: Express.js
+* Runtime Environment: Node.js 22
+* Web Framework: Express 5, ESM throughout
 * Image Processing (two-stage pipeline with a paid primary and a free fallback):
   * Stage 1 preferred: `@google/genai` (Gemini image model) **redraws** the photo as hand-drawn pixel art via a fixed prompt. This is the only step that achieves drawn-sprite style: resizing and color reduction can only ever produce a pixelated photograph, never flat drawn artwork. Image generation has **no free tier**, so it is billed per upload (~$0.04) and needs billing enabled on the Google Cloud project. A consumer Gemini Pro subscription does not grant API quota.
   * Stage 1 fallback: if no key is configured or the call fails, `@imgly/background-removal-node` cuts the car out locally (free, offline). It only removes the background, it does not redraw, so quality is visibly lower. The API reports this back as `pixelationError` so the UI can say the degraded route was used.
@@ -19,7 +20,7 @@
 
 ## 3. Database
 * Type: PostgreSQL (hosted on Neon)
-* ORM/Query Builder: Prisma or raw `pg` queries. (Prisma recommended for rapid MVP schema iteration).
+* ORM: Prisma 7 with the `PrismaNeon` driver adapter.
 * Identity data (credentials, sessions) lives in Neon Auth's own `neon_auth.user` table, managed by Neon, not by our Prisma migrations. Our own `users` table is a lightweight app-profile table keyed by the Neon Auth user id.
 * Prisma 7 note: the connection URL is no longer declared in `schema.prisma`. It comes from `server/prisma.config.mjs` (CLI/migrations, uses the direct `DATABASE_URL_UNPOOLED`) and the `PrismaNeon` driver adapter in `server/src/lib/prisma.js` (runtime, uses the pooled `DATABASE_URL`).
 
@@ -29,10 +30,11 @@
 * `neon.ts` at the repo root declares the enabled Neon services (`auth: true`). Preview changes with `neon config plan`, apply with `neon deploy`.
 * The server loads both files via `server/src/lib/loadEnv.js` (repo-root `.env.local` first, then `server/.env`).
 
-## 4. Hosting/Deployment (Planned)
-* Frontend: Vercel or Netlify.
-* Backend & DB: Render, Railway, or Heroku.
-* Image Storage: AWS S3 or Cloudinary (for storing original and pixelated images).
+## 4. Hosting/Deployment
+* Frontend: Vercel (static Vite build, `client/vercel.json` handles SPA rewrites).
+* Backend: Render (Express web service, `render.yaml` at the repo root).
+* Database and Auth: Neon (already hosted, no separate deploy needed).
+* Image Storage: Local disk (`server/temp_uploads`). Cloud storage (S3 or Cloudinary) is planned but not yet wired up.
 
 ## 5. Strict Constraints
 * Do not introduce alternative frameworks like Next.js, Vue, or Angular.

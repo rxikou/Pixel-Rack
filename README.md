@@ -349,3 +349,11 @@ bordered panels, saturated colour coded buttons, and hard pixel shadows.
 
 Hot Wheels is a trademark of Mattel. This is a non-commercial student project and
 is not affiliated with or endorsed by Mattel.
+
+## Author
+
+Seane Karl S. Garcia. CS-401, APSI, Holy Angel University.
+
+## Licence
+
+[MIT](LICENSE)
