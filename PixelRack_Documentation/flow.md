@@ -49,13 +49,20 @@ Table: Placements (one row per filled slot; an empty slot simply has no row)
 
 Seeded by `server/prisma/seed.js` (`node prisma/seed.js`).
 
-## 3. API Request Flow (Upload)
-1. Client POSTs image payload to `/api/cars/upload`.
-2. Express backend verifies the Neon Auth JWT (from the `Authorization` header) against Neon's JWKS endpoint.
+## 3. API Request Flow (Instant pixelator, free)
+1. The browser crops the photo, pixelates it on a canvas (`client/src/utils/pixelate.js`) and POSTs the finished PNG sprite to `/api/cars/sprite`.
+2. Express verifies the Neon Auth JWT, then decodes the upload with `sharp`. Anything that is not a PNG of at most 320x240 is rejected.
+3. The server stores its own re-encoded copy as a data URI in `cars.pixel_image_url` and returns the new Car.
+
+In demo mode none of this reaches the network: the sprite is saved to the browser's `localStorage`.
+
+## 3a. API Request Flow (AI redraw, paid and optional)
+1. Client POSTs the cropped photo to `/api/cars/upload`.
+2. Express verifies the Neon Auth JWT (from the `Authorization` header) against Neon's JWKS endpoint, then checks that the feature is on and that the user has redraws left today. A refused request ends here, before the file is accepted.
 3. Express asks Gemini to redraw the car as a pixel art sprite. If no API key is configured or the call fails, it falls back to `@imgly/background-removal-node` in a child process, which only cuts the car out of its background.
 4. Express passes that cutout to `sharp`, which resizes to a fixed 96x72 canvas with nearest-neighbor and reduces to 16 colors so the sprite is pixel-perfect and grid-aligned.
-5. Backend writes the sprite next to the original and serves both from `/uploads` (cloud storage such as AWS S3 is still planned).
-6. Backend saves image URLs and metadata to PostgreSQL.
+5. The photo is discarded. It is only ever held in memory.
+6. Backend saves the sprite, as a data URI, and the car's metadata to PostgreSQL.
 7. Backend returns new Car object to React frontend.
 8. React updates global state and renders the new pixel car on the rack.
 

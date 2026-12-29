@@ -115,14 +115,16 @@ inactivity, and the next request takes roughly 50 seconds to wake it. Before
 demonstrating in front of anyone, load the site once and wait for it to respond
 so the audience does not sit through a cold start.
 
-**Uploaded images do not survive a deploy.** Originals and sprites are written to
-`server/temp_uploads`, which is local disk and is wiped on every deploy. Any car
-row whose sprite file has gone renders the built-in pixel car placeholder rather
-than a broken image, so the rack still looks intact. Cloud storage such as S3 or
-Cloudinary is the fix, and is still pending.
+**The demo does not need the API.** "Try the demo" runs entirely in the browser,
+so it is the safe thing to show first while the API wakes up.
 
-**Transformation is off**, so the demo shows the collection, the rack and the
-environments, not the pixelation pipeline.
+**AI redraw is off** unless `PIXELATION_ENABLED` is exactly `true`. The instant
+pixelator works either way. If you do switch the redraw on, set
+`DAILY_AI_UPLOAD_LIMIT` to cap what each user can spend per day.
+
+**Sprites survive deploys.** They are stored in Postgres, not on disk. Cars
+uploaded before this change may still point at a file that no longer exists;
+they render the built-in pixel car placeholder rather than a broken image.
 
 ## Turning transformation back on later
 

@@ -13,11 +13,14 @@
 * Success/Action (Green): #4ADE80
 * Text Primary: #F8FAFC
 * Text Secondary: #94A3B8
+* Tertiary Accent (Ember): #ff7a1a, the third stripe of the logo, used sparingly
 * Wood Shelf: #8b4513 and dark brown grain shadows
+* Every colour is a `@theme` token in `client/src/index.css`. Components use the tokens, never raw hex values, so the palette changes in one place.
 
 ## 3. Typography
-* Headings and Badges: 'Jersey 10' (Google Fonts) for titles and primary labels.
-* Body and Captions: 'Roboto Mono' (Google Fonts) for readability in dense information areas.
+* Headings and Badges: 'Jersey 10' for titles and primary labels.
+* Body and Captions: 'Roboto Mono' for readability in dense information areas.
+* Both are self-hosted through Fontsource, so no request leaves the site for a font.
 
 ## 4. Spacing & Layout
 * Base unit: 4px (to align with pixel grids).
@@ -27,4 +30,12 @@
 ## 5. UI Components
 * Buttons: Blocky, solid colors with a 2px bottom border (to simulate 3D depth).
 * Cards: 2px solid border with primary accent color on hover.
-* Panels: Rounded corners with thick borders, background translucency for depth.
+* Panels: Square corners with thick ink borders and a hard drop shadow (`.px-panel`); recessed areas use `.px-inset`.
+* Dialogs: The native `<dialog>` element, so focus trapping and Escape come from the browser.
+* Navigation: A top bar on desktop and a bottom tab bar on phones. "Add a car" is always visible.
+
+## 6. Motion
+* Motion explains something: a car drops onto its shelf, drives into its bay, or is scanned into pixels. Nothing moves only for decoration in the working screens.
+* Animations use stepped or snappy easing (`--ease-arcade`) to stay in keeping with sprite animation.
+* Everything respects `prefers-reduced-motion`: looping and decorative motion is removed, and content that would animate in is simply shown.
+* Route changes use the View Transitions API where the browser supports it.
