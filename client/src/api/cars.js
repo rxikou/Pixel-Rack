@@ -1,10 +1,12 @@
-import { apiFetch } from './apiClient'
-import { authClient } from './authClient'
+import { API_URL, apiFetch, postForm } from './apiClient'
+import { isGuest } from './guest'
+import * as local from './localStore'
 
-const API_URL = import.meta.env.VITE_API_URL
+// Every call checks for demo mode first. A guest's collection lives in their
+// browser, so those calls never reach the network.
 
 // The API returns server-relative /uploads paths; the client runs on a
-// different origin in dev, so resolve them here rather than in components.
+// different origin, so resolve them here rather than in components.
 function resolveImageUrls(car) {
   const absolute = (url) => (url && url.startsWith('/') ? `${API_URL}${url}` : url)
   return {
@@ -15,81 +17,63 @@ function resolveImageUrls(car) {
 }
 
 export async function fetchCars() {
+  if (isGuest()) return local.listCars()
   const cars = await apiFetch('/api/cars')
   return cars.map(resolveImageUrls)
 }
 
-// XHR rather than fetch: it exposes real upload progress for the panel's bar.
+/** AI route: the server redraws the photo as a sprite. Billed per call. */
 export async function uploadCar({ file, name, series, onProgress }) {
-  const { data } = await authClient.getSession()
-  const token = data?.session?.token
-
   const form = new FormData()
   form.append('image', file)
   form.append('name', name)
   if (series) form.append('series', series)
-
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', `${import.meta.env.VITE_API_URL}/api/cars/upload`)
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
-
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable && onProgress) {
-        onProgress(Math.round((e.loaded / e.total) * 100))
-      }
-    }
-
-    xhr.onload = () => {
-      let body
-      try {
-        body = JSON.parse(xhr.responseText)
-      } catch {
-        return reject(new Error('Unexpected server response'))
-      }
-      if (xhr.status >= 200 && xhr.status < 300) {
-        onProgress?.(100)
-        resolve(resolveImageUrls(body.data))
-      } else {
-        reject(new Error(body.error || 'Upload failed'))
-      }
-    }
-
-    xhr.onerror = () => reject(new Error('Network error during upload'))
-    xhr.send(form)
-  })
+  return resolveImageUrls(await postForm('/api/cars/upload', form, onProgress))
 }
 
-export function updateCar(id, changes) {
-  return apiFetch(`/api/cars/${id}`, {
+/**
+ * Free route: the sprite was already made in the browser, so the server only
+ * has to validate and store it. In demo mode it is stored locally instead.
+ */
+export async function uploadSprite({ sprite, name, series }) {
+  if (isGuest()) {
+    return local.createCar({ name, series, pixelImageUrl: sprite.dataUrl })
+  }
+  const form = new FormData()
+  form.append('sprite', sprite.blob, 'sprite.png')
+  form.append('name', name)
+  if (series) form.append('series', series)
+  return resolveImageUrls(await postForm('/api/cars/sprite', form))
+}
+
+export async function updateCar(id, changes) {
+  if (isGuest()) return local.updateCar(id, changes)
+  const car = await apiFetch(`/api/cars/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(changes),
   })
+  return resolveImageUrls(car)
 }
 
 export function deleteCar(id) {
+  if (isGuest()) return local.deleteCar(id)
   return apiFetch(`/api/cars/${id}`, { method: 'DELETE' })
 }
 
-export function fetchEnvironments() {
-  return apiFetch('/api/environments')
-}
-
 export async function fetchPlacements(environmentId) {
+  if (isGuest()) return local.getPlacements(environmentId)
   const data = await apiFetch(`/api/environments/${environmentId}/placements`)
   return {
     ...data,
-    placements: data.placements.map((p) => ({
-      ...p,
-      car: resolveImageUrls(p.car),
-    })),
+    placements: data.placements.map((p) => ({ ...p, car: resolveImageUrls(p.car) })),
   }
 }
 
 /** Pass carId null to clear the slot. */
 export function setPlacement(environmentId, slotIndex, carId) {
-  return apiFetch(
-    `/api/environments/${environmentId}/placements/${slotIndex}`,
-    { method: 'PUT', body: JSON.stringify({ carId }) },
-  )
+  if (isGuest()) return local.setPlacement(environmentId, slotIndex, carId)
+  return apiFetch(`/api/environments/${environmentId}/placements/${slotIndex}`, {
+    method: 'PUT',
+    body: JSON.stringify({ carId }),
+  })
 }

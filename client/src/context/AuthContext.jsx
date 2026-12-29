@@ -1,22 +1,30 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
-import { authClient } from '../api/authClient'
+import { getAuthClient } from '../api/authClient'
+import { GUEST_USER, isGuest, setGuest } from '../api/guest'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // A returning guest is known synchronously, so demo mode never shows a
+  // loading state and never downloads the auth SDK.
+  const [user, setUser] = useState(() => (isGuest() ? GUEST_USER : null))
+  const [isLoading, setIsLoading] = useState(() => !isGuest())
 
   useEffect(() => {
+    if (isGuest()) return undefined
     let isMounted = true
 
-    authClient
-      .getSession()
+    // Asking for the session means downloading the auth SDK. Starting that
+    // a beat after first paint keeps it from competing with the page's own
+    // artwork for bandwidth.
+    const whenIdle = window.requestIdleCallback ?? ((run) => setTimeout(run, 1))
+    new Promise((resolve) => whenIdle(resolve, { timeout: 1200 }))
+      .then(getAuthClient)
+      .then((client) => client.getSession())
       .then(({ data }) => {
-        // getSession resolves to { session, user } - user is a sibling of
-        // session, not nested inside it. Reading data.session.user here is
-        // what previously logged people out on every page refresh.
+        // getSession resolves to { session, user }: user is a sibling of
+        // session, not nested inside it.
         if (isMounted) setUser(data?.user ?? null)
       })
       .catch(() => {
@@ -31,40 +39,53 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  async function signUp(email, password, name) {
-    const { data, error } = await authClient.signUp.email({
-      email,
-      password,
-      name,
-    })
+  const signUp = useCallback(async (email, password, name) => {
+    const client = await getAuthClient()
+    const { data, error } = await client.signUp.email({ email, password, name })
     if (error) throw new Error(error.message)
+    setGuest(false)
     setUser(data.user)
     return data.user
-  }
+  }, [])
 
-  async function signIn(email, password) {
-    const { data, error } = await authClient.signIn.email({ email, password })
+  const signIn = useCallback(async (email, password) => {
+    const client = await getAuthClient()
+    const { data, error } = await client.signIn.email({ email, password })
     if (error) throw new Error(error.message)
+    setGuest(false)
     setUser(data.user)
     return data.user
-  }
+  }, [])
 
-  async function signOut() {
-    await authClient.signOut()
+  const enterDemo = useCallback(() => {
+    setGuest(true)
+    setUser(GUEST_USER)
+    setIsLoading(false)
+  }, [])
+
+  const signOut = useCallback(async () => {
+    if (isGuest()) {
+      setGuest(false)
+    } else {
+      const client = await getAuthClient()
+      await client.signOut()
+    }
     setUser(null)
-  }
+  }, [])
 
-  return (
-    <AuthContext.Provider value={{ user, isLoading, signUp, signIn, signOut }}>
-      {children}
-    </AuthContext.Provider>
+  const value = useMemo(
+    () => ({ user, isLoading, signUp, signIn, signOut, enterDemo }),
+    [user, isLoading, signUp, signIn, signOut, enterDemo],
   )
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 
 AuthProvider.propTypes = {
   children: PropTypes.node.isRequired,
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
