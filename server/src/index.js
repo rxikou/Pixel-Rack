@@ -1,7 +1,5 @@
 import './lib/loadEnv.js'
 
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import express from 'express'
 import cors from 'cors'
 
@@ -9,6 +7,8 @@ import userRoutes from './routes/user.routes.js'
 import carRoutes from './routes/car.routes.js'
 import environmentRoutes from './routes/environment.routes.js'
 import { errorHandler } from './middleware/errorHandler.js'
+import { optionalAuth } from './middleware/requireAuth.js'
+import { dailyLimit, isAiEnabled, remainingFor } from './lib/aiQuota.js'
 
 const app = express()
 
@@ -32,10 +32,6 @@ app.use(
 )
 app.use(express.json())
 
-// Serves original uploads from local disk until cloud storage is wired up.
-const serverRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-app.use('/uploads', express.static(path.join(serverRoot, 'temp_uploads')))
-
 app.get(['/api/health', '/healthz', '/readyz'], (req, res) => {
   res.json({ success: true, data: { status: 'ok' } })
 })
@@ -43,18 +39,19 @@ app.get(['/api/health', '/healthz', '/readyz'], (req, res) => {
 // Which optional features this deployment has switched on. The client reads
 // this rather than keeping its own copy of the flag, so the two cannot drift
 // and promise something the API will refuse.
-app.get('/api/config', (req, res) => {
-  const pixelationEnabled = process.env.PIXELATION_ENABLED !== 'false'
-  const hasGeminiKey = Boolean(
-    process.env.GEMINI_API_KEY &&
-      process.env.GEMINI_API_KEY !== 'placeholder_key',
-  )
+app.get('/api/config', optionalAuth, (req, res) => {
+  const pixelationEnabled = isAiEnabled()
+  const aiDailyLimit = pixelationEnabled ? dailyLimit() : 0
   res.json({
     success: true,
     data: {
       pixelationEnabled,
-      hasGeminiKey,
       provider: process.env.PIXELATION_PROVIDER || 'gemini',
+      aiDailyLimit,
+      // Signed-out callers see the full allowance; it only becomes personal
+      // once there is someone to count against.
+      aiRemaining:
+        pixelationEnabled && req.user ? remainingFor(req.user.id) : aiDailyLimit,
     },
   })
 })
