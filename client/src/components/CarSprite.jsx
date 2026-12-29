@@ -1,26 +1,25 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
-import PixelCarIcon from './PixelCarIcon'
-import { spriteColorFor } from '../utils/spriteColor'
+import PixelCar from './PixelCar'
+import { spriteBodyFor, spriteColorFor } from '../utils/spriteColor'
 
 /**
- * A car's sprite, falling back to the built-in pixel car glyph.
+ * A car's sprite, falling back to a built-in pixel car.
  *
- * Two ways the sprite can be absent, and both land on the same fallback:
- * the car has no pixelImageUrl yet, or it has one that no longer resolves.
- * The second happens on a fresh deployment, where the database rows survive
- * but the images they point at were written to a local disk that is gone.
- * Without the onError branch that renders as a broken image icon.
+ * Two ways the sprite can be absent, and both land on the same fallback: the
+ * car has no pixelImageUrl, or it has one that no longer resolves. Without
+ * the onError branch the second case renders as a broken image icon.
  */
 function CarSprite({ car, className, alt }) {
   const [failedUrl, setFailedUrl] = useState(null)
-  const isFailed = failedUrl === car.pixelImageUrl
-  const showImage = Boolean(car.pixelImageUrl) && !isFailed
+  const showImage = Boolean(car.pixelImageUrl) && failedUrl !== car.pixelImageUrl
 
   if (!showImage) {
     return (
-      <PixelCarIcon
+      <PixelCar
         color={car.color ?? spriteColorFor(car.id)}
+        body={car.body ?? spriteBodyFor(car.id)}
+        title={alt}
         className={className}
       />
     )
@@ -30,6 +29,8 @@ function CarSprite({ car, className, alt }) {
     <img
       src={car.pixelImageUrl}
       alt={alt ?? ''}
+      decoding="async"
+      draggable={false}
       onError={() => setFailedUrl(car.pixelImageUrl)}
       className={`pixelated object-contain object-bottom ${className ?? ''}`}
     />
@@ -40,6 +41,7 @@ CarSprite.propTypes = {
   car: PropTypes.shape({
     id: PropTypes.string.isRequired,
     color: PropTypes.string,
+    body: PropTypes.string,
     pixelImageUrl: PropTypes.string,
   }).isRequired,
   className: PropTypes.string,

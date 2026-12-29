@@ -1,26 +1,38 @@
 import PropTypes from 'prop-types'
+import { Link } from 'react-router-dom'
 
-// Saturated fills rather than one accent colour: the reference UI colour-codes
-// its actions (orange, red, magenta, blue, green) instead of tinting
-// everything the same hue.
+// Colour carries meaning, the same way everywhere: yellow is the main thing
+// to do on a screen, cyan a secondary route, mint a confirmation, red a
+// destructive step, and the two dark skins are quiet alternatives.
 const VARIANTS = {
-  primary: 'bg-sky-500 text-white',
-  secondary: 'bg-slate-600 text-white',
-  accent: 'bg-fuchsia-500 text-white',
-  success: 'bg-green-500 text-white',
-  warning: 'bg-orange-500 text-white',
-  danger: 'bg-red-500 text-white',
+  sun: 'px-btn-sun',
+  pixel: 'px-btn-pixel',
+  mint: 'px-btn-mint',
+  danger: 'px-btn-danger',
+  ghost: 'px-btn-ghost',
+  plain: '',
 }
 
-function Button({ variant = 'secondary', className, children, disabled, ...props }) {
+const SIZES = {
+  sm: 'px-3 py-1.5 text-lg',
+  md: 'px-4 py-2 text-xl',
+  lg: 'px-6 py-3 text-2xl sm:px-8 sm:text-3xl',
+}
+
+/** The one button. Give it `to` and it renders a router link instead. */
+function Button({ variant = 'plain', size = 'md', to, className, children, ...props }) {
+  const classes = `px-btn ${VARIANTS[variant]} ${SIZES[size]} ${className ?? ''}`
+
+  if (to) {
+    return (
+      <Link to={to} viewTransition className={classes} {...props}>
+        {children}
+      </Link>
+    )
+  }
+
   return (
-    <button
-      disabled={disabled}
-      className={`pixel-btn pixel-text cursor-pointer rounded-none px-4 py-2 font-pixel text-lg uppercase leading-none tracking-wide ${
-        disabled ? 'cursor-not-allowed opacity-50' : 'hover:brightness-110'
-      } ${VARIANTS[variant]} ${className ?? ''}`}
-      {...props}
-    >
+    <button type="button" className={classes} {...props}>
       {children}
     </button>
   )
@@ -28,8 +40,9 @@ function Button({ variant = 'secondary', className, children, disabled, ...props
 
 Button.propTypes = {
   variant: PropTypes.oneOf(Object.keys(VARIANTS)),
+  size: PropTypes.oneOf(Object.keys(SIZES)),
+  to: PropTypes.string,
   className: PropTypes.string,
-  disabled: PropTypes.bool,
   children: PropTypes.node.isRequired,
 }
 

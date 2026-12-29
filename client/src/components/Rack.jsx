@@ -1,154 +1,118 @@
-import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
-import ShelfCarSlot from './ShelfCarSlot'
-import ShelfLabel from './ShelfLabel'
-import EnvironmentScene from './EnvironmentScene'
+import CarSprite from './CarSprite'
 
-const ENVIRONMENT_STYLES = {
-  rack: {
-    frame: 'bg-gradient-to-b from-amber-800 to-amber-950',
-    cavity: 'bg-black/40',
-    plankLip: 'bg-amber-500/80',
-    plankFace: 'bg-gradient-to-b from-amber-700 to-amber-900',
-    post: 'bg-gradient-to-r from-amber-950 via-amber-700 to-amber-950',
-    roomy: false,
-  },
-  garage: {
-    frame: 'bg-gradient-to-b from-slate-600 to-slate-800',
-    cavity: 'bg-black/45',
-    plankLip: 'bg-slate-200/80',
-    plankFace: 'bg-gradient-to-b from-slate-400 to-slate-600',
-    post: 'bg-gradient-to-r from-slate-900 via-slate-500 to-slate-900',
-    roomy: true,
-  },
-  konbini: {
-    frame: 'bg-gradient-to-b from-emerald-800 to-sky-950',
-    cavity: 'bg-black/45',
-    plankLip: 'bg-white/80',
-    plankFace: 'bg-gradient-to-b from-zinc-200 to-zinc-400',
-    post: 'bg-gradient-to-r from-red-900 via-red-600 to-red-900',
-    roomy: false,
-  },
-}
+function ShelfCar({ car, index, onSelect }) {
+  const inner = (
+    <>
+      {/* contact shadow: tight under a parked car, softer when it lifts */}
+      <span className="pointer-events-none absolute bottom-[19px] left-1/2 h-2 w-[70%] -translate-x-1/2 rounded-[50%] bg-black/70 blur-[1.5px] transition-all duration-200 group-hover:w-[52%] group-hover:opacity-40 group-focus-visible:w-[52%] group-focus-visible:opacity-40" />
 
-function groupByShelf(cars) {
-  const shelves = new Map()
-  for (const car of cars) {
-    const shelf = car.series || 'Uncategorized'
-    if (!shelves.has(shelf)) shelves.set(shelf, [])
-    shelves.get(shelf).push(car)
-  }
-  return shelves
-}
+      <span
+        className="animate-drop-in relative block w-full"
+        // Cars land left to right, a beat apart, then the stagger stops
+        // growing so a big rack is not still arriving seconds later.
+        style={{ animationDelay: `${Math.min(index, 14) * 45}ms` }}
+      >
+        <CarSprite
+          car={car}
+          alt={car.name}
+          className="h-14 w-full transition-transform duration-200 ease-out group-hover:-translate-y-2.5 group-focus-visible:-translate-y-2.5 sm:h-[4.75rem]"
+        />
+      </span>
 
-function chunkRows(cars, size) {
-  const rows = []
-  for (let i = 0; i < cars.length; i += size) {
-    rows.push(cars.slice(i, i + size))
-  }
-  return rows
-}
+      {/* shelf talker: the car's name on a paper tag pinned to the plank */}
+      <span className="absolute bottom-[5px] left-1/2 max-w-[92%] -translate-x-1/2 truncate border border-ink bg-[#f4e6c4] px-1 text-[9px] font-semibold uppercase leading-[11px] tracking-wide text-ink">
+        {car.name}
+      </span>
+    </>
+  )
 
-function Rack({ cars, environmentId, onDelete }) {
-  const shelves = groupByShelf(cars)
-  const styles = ENVIRONMENT_STYLES[environmentId]
-  const [rowSize, setRowSize] = useState(() => {
-    if (typeof window !== 'undefined') {
-      if (window.innerWidth < 640) return 3
-      if (window.innerWidth < 1024) return 4
-    }
-    return 5
-  })
+  const classes = 'group relative flex h-full w-full flex-col items-center justify-end px-1.5 pb-5'
 
-  useEffect(() => {
-    function handleResize() {
-      if (window.innerWidth < 640) {
-        setRowSize(3)
-      } else if (window.innerWidth < 1024) {
-        setRowSize(4)
-      } else {
-        setRowSize(5)
-      }
-    }
-    handleResize()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [])
+  if (!onSelect) return <div className={classes}>{inner}</div>
 
   return (
-    <div
-      // Only environments with scene artwork need the tall canvas: without it
-      // object-cover crops the room to a thin strip. Applying it everywhere
-      // left the plain wooden rack as a large empty wall.
-      className={`relative flex flex-col overflow-hidden border-4 border-black/60 shadow-[0_6px_16px_rgba(0,0,0,0.5)] ${
-        styles.roomy ? 'min-h-[26rem]' : ''
-      } ${styles.frame}`}
+    <button
+      type="button"
+      onClick={() => onSelect(car)}
+      aria-label={`${car.name}${car.series ? `, ${car.series}` : ''}. Open details`}
+      className={`${classes} cursor-pointer outline-offset-[-4px]`}
     >
-      <EnvironmentScene environmentId={environmentId} />
+      {inner}
+    </button>
+  )
+}
 
-      {/* upright side posts */}
-      <div className={`pointer-events-none absolute inset-y-0 left-0 w-3 ${styles.post}`} />
-      <div className={`pointer-events-none absolute inset-y-0 right-0 w-3 ${styles.post}`} />
+ShelfCar.propTypes = {
+  car: PropTypes.object.isRequired,
+  index: PropTypes.number.isRequired,
+  onSelect: PropTypes.func,
+}
 
-      {/* mt-auto stands the shelves on the floor of the scene rather than
-          leaving them floating up among the ceiling beams */}
-      <div className="relative mt-auto flex flex-col gap-1 px-1.5 py-2 sm:px-3 sm:py-3">
-        {cars.length === 0 && (
-          <p className="py-12 text-center font-mono text-text-secondary">
-            No cars yet. Upload your first Hot Wheels to fill the rack.
-          </p>
-        )}
+/**
+ * The wooden rack. `shelves` is a list of { label, cars } groups, each drawn
+ * as as many plank rows as its cars need. Leave out `onSelect` for a display
+ * rack whose cars are not interactive.
+ */
+function Rack({ title = 'The Wooden Shelf', shelves, onSelect, empty }) {
+  const filled = shelves.filter((shelf) => shelf.cars.length > 0)
+  // Where each shelf's first car sits in the overall arrival order.
+  const offsets = filled.map((_, i) =>
+    filled.slice(0, i).reduce((count, shelf) => count + shelf.cars.length, 0),
+  )
 
-        {[...shelves.entries()].map(([shelf, shelfCars], shelfIndex) =>
-          chunkRows(shelfCars, rowSize).map((row, rowIndex) => (
-            <div key={`${shelf}-${rowIndex}`} className="flex flex-col">
-              {rowIndex === 0 && (
-                <ShelfLabel index={shelfIndex + 1} name={shelf.toUpperCase()} />
-              )}
+  return (
+    <div className="border-[3px] border-ink shadow-[0_6px_0_var(--color-ink)]">
+      {/* crown board with the rack's name burned into it */}
+      <div className="flex items-center justify-between gap-3 border-b-[3px] border-ink bg-gradient-to-b from-wood-400 to-wood-600 px-3 py-2 shadow-[inset_0_3px_0_rgb(255_255_255/0.22),inset_0_-3px_0_rgb(0_0_0/0.3)]">
+        <span aria-hidden="true" className="h-2 w-2 bg-wood-950/70" />
+        <p className="px-title text-2xl text-[#ffe9bf] sm:text-3xl">{title}</p>
+        <span aria-hidden="true" className="h-2 w-2 bg-wood-950/70" />
+      </div>
 
-              {/* recessed cavity the cars stand inside */}
-              <div
-                className={`flex items-end justify-start px-1.5 pt-6 pb-0 sm:px-6 sm:pt-8 shadow-[inset_0_14px_18px_-8px_rgba(0,0,0,0.95),inset_6px_0_10px_-8px_rgba(0,0,0,0.8),inset_-6px_0_10px_-8px_rgba(0,0,0,0.8)] ${styles.cavity}`}
-              >
-                {row.map((car) => (
-                  <div
-                    key={car.id}
-                    style={{ width: `${100 / rowSize}%` }}
-                    className="shrink-0 px-1 sm:px-3.5"
-                  >
-                    <ShelfCarSlot car={car} onDelete={onDelete} />
-                  </div>
+      <div className="wood-grain relative px-3 pb-3 pt-1 sm:px-4">
+        {/* upright posts */}
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-wood-950 via-wood-400 to-wood-800 sm:w-3" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-2.5 bg-gradient-to-r from-wood-800 via-wood-400 to-wood-950 sm:w-3" />
+
+        {filled.length === 0 && <div className="px-2 py-10">{empty}</div>}
+
+        {filled.map((shelf, shelfIndex) => {
+          const start = offsets[shelfIndex]
+          return (
+            <section key={shelf.label} aria-label={`Shelf: ${shelf.label}`} className="relative pt-2">
+              {/* brass label plate */}
+              <h3 className="relative z-10 -mb-2 ml-1 inline-flex items-center gap-2 border-2 border-ink bg-gradient-to-b from-[#f5d36a] to-[#b8862b] px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-ink shadow-[0_2px_0_var(--color-ink)]">
+                <span className="font-pixel text-base leading-none">{shelfIndex + 1}</span>
+                {shelf.label}
+                <span className="font-normal opacity-70">{shelf.cars.length}</span>
+              </h3>
+
+              <ul className="shelf-grid">
+                {shelf.cars.map((car, i) => (
+                  <li key={car.id} className="min-w-0">
+                    <ShelfCar car={car} index={start + i} onSelect={onSelect} />
+                  </li>
                 ))}
-              </div>
-
-              {/* the plank itself: lit top lip, shadowed front face, drop shadow */}
-              <div className="relative flex flex-col">
-                <div className={`h-[3px] w-full ${styles.plankLip}`} />
-                <div
-                  className={`h-4 w-full shadow-[0_4px_7px_rgba(0,0,0,0.6)] ${styles.plankFace}`}
-                />
-                <div className="h-[2px] w-full bg-black/55" />
-              </div>
-            </div>
-          )),
-        )}
+              </ul>
+            </section>
+          )
+        })}
       </div>
     </div>
   )
 }
 
 Rack.propTypes = {
-  cars: PropTypes.arrayOf(
+  title: PropTypes.string,
+  shelves: PropTypes.arrayOf(
     PropTypes.shape({
-      id: PropTypes.string.isRequired,
-      name: PropTypes.string.isRequired,
-      series: PropTypes.string,
-      color: PropTypes.string,
-      pixelImageUrl: PropTypes.string,
+      label: PropTypes.string.isRequired,
+      cars: PropTypes.array.isRequired,
     }),
   ).isRequired,
-  environmentId: PropTypes.string.isRequired,
-  onDelete: PropTypes.func.isRequired,
+  onSelect: PropTypes.func,
+  empty: PropTypes.node,
 }
 
 export default Rack

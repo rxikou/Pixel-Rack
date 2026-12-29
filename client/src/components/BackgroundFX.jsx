@@ -1,72 +1,41 @@
-// Drifting pixel motes. Fixed values (not random) so the layout is stable
-// across renders and every viewer sees the same composition.
-const MOTES = [
-  { left: '6%', size: 3, duration: 26, delay: 0, color: 'bg-accent-blue' },
-  { left: '18%', size: 2, duration: 34, delay: 6, color: 'bg-accent-blue' },
-  { left: '31%', size: 4, duration: 30, delay: 12, color: 'bg-accent-pink' },
-  { left: '44%', size: 2, duration: 38, delay: 3, color: 'bg-accent-blue' },
-  { left: '57%', size: 3, duration: 28, delay: 16, color: 'bg-accent-green' },
-  { left: '69%', size: 2, duration: 36, delay: 9, color: 'bg-accent-blue' },
-  { left: '81%', size: 4, duration: 32, delay: 20, color: 'bg-accent-pink' },
-  { left: '93%', size: 2, duration: 40, delay: 14, color: 'bg-accent-blue' },
+// The sky behind every page: the same night-into-sunset the hero painting
+// shows, reduced to a gradient and a field of pixel stars. Positions are
+// fixed, not random, so the sky is identical on every render and visit.
+const STARS = [
+  [4, 8, 2], [11, 22, 1], [17, 5, 1], [23, 31, 2], [29, 14, 1], [34, 44, 1],
+  [39, 9, 2], [45, 27, 1], [51, 4, 1], [56, 36, 2], [62, 17, 1], [67, 48, 1],
+  [72, 7, 2], [78, 29, 1], [83, 12, 1], [88, 40, 2], [93, 20, 1], [97, 6, 1],
+  [8, 52, 1], [20, 61, 1], [32, 68, 2], [47, 58, 1], [59, 66, 1], [70, 60, 2],
+  [81, 70, 1], [91, 57, 1], [14, 78, 1], [42, 82, 1], [64, 86, 1], [86, 84, 1],
 ]
 
 function BackgroundFX() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-bg-primary"
+      className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-night-900"
+      style={{
+        backgroundImage: [
+          'radial-gradient(120% 55% at 50% 112%, rgb(244 114 182 / 0.2), rgb(255 122 61 / 0.09) 42%, transparent 72%)',
+          'radial-gradient(60% 40% at 12% -8%, rgb(56 189 248 / 0.12), transparent 70%)',
+          'linear-gradient(to bottom, var(--color-night-950), var(--color-night-900) 55%, #141534)',
+        ].join(','),
+      }}
     >
-      {/* drifting grid, oversized by one tile so the loop is seamless */}
-      <div
-        className="animate-grid-drift absolute -inset-8"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(56,189,248,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.07) 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }}
-      />
-
-      {/* slow ambient glows */}
-      <div
-        className="animate-glow-drift absolute -left-40 top-0 h-[36rem] w-[36rem] rounded-full blur-3xl"
-        style={{
-          background:
-            'radial-gradient(circle, rgba(56,189,248,0.16), transparent 65%)',
-        }}
-      />
-      <div
-        className="animate-glow-drift absolute -right-40 bottom-0 h-[32rem] w-[32rem] rounded-full blur-3xl"
-        style={{
-          animationDelay: '-9s',
-          background:
-            'radial-gradient(circle, rgba(244,114,182,0.13), transparent 65%)',
-        }}
-      />
-
-      {/* rising pixel motes */}
-      {MOTES.map((m) => (
+      {STARS.map(([left, top, size], i) => (
         <span
-          key={m.left}
-          className={`animate-float-up pixelated absolute bottom-[-6vh] ${m.color}`}
+          key={`${left}-${top}`}
+          className="animate-twinkle absolute bg-fg"
           style={{
-            left: m.left,
-            width: `${m.size}px`,
-            height: `${m.size}px`,
-            animationDuration: `${m.duration}s`,
-            animationDelay: `-${m.delay}s`,
+            left: `${left}%`,
+            top: `${top}%`,
+            width: size,
+            height: size,
+            animationDelay: `${-(i % 7) * 0.6}s`,
+            animationDuration: `${3 + (i % 4)}s`,
           }}
         />
       ))}
-
-      {/* faint CRT scan sweep */}
-      <div
-        className="animate-scan-sweep absolute inset-x-0 h-24"
-        style={{
-          background:
-            'linear-gradient(to bottom, transparent, rgba(56,189,248,0.05), transparent)',
-        }}
-      />
     </div>
   )
 }
