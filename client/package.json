@@ -12,6 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/roboto-mono": "^6.0.1",
+    "@fontsource/jersey-10": "^6.0.0",
     "@neondatabase/neon-js": "^0.7.0-beta",
     "prop-types": "^15.8.1",
     "react": "^19.2.8",
