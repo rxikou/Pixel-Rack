@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
+import Field from '../components/Field'
 import { useAuth } from '../context/AuthContext'
-import logo from '../assets/pixelrack-logo.png'
 
 function LoginPage() {
   const { signIn } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -18,7 +19,7 @@ function LoginPage() {
     setIsSubmitting(true)
     try {
       await signIn(email, password)
-      navigate('/dashboard')
+      navigate(location.state?.from ?? '/dashboard', { viewTransition: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -27,50 +28,48 @@ function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
-      <Link to="/">
-        <img src={logo} alt="PixelRack" className="pixelated w-full max-w-xs" />
-      </Link>
+    <form onSubmit={handleSubmit} className="px-panel animate-rise-in w-full max-w-sm">
+      <div className="bg-night-700 px-5 py-3">
+        <h1 className="px-title text-3xl text-fg">Welcome back</h1>
+      </div>
+      <div className="px-stripe" />
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex w-full max-w-sm flex-col gap-3 border-2 border-bg-container bg-bg-container/40 p-4 sm:p-6"
-      >
-        <h1 className="font-pixel text-xl uppercase tracking-wide text-accent-blue">
-          Log In
-        </h1>
+      <div className="flex flex-col gap-4 p-5">
+        {error && (
+          <p role="alert" className="border-[3px] border-ink bg-danger px-3 py-2 text-sm text-fg">
+            {error}
+          </p>
+        )}
 
-        {error && <p className="font-mono text-xs text-accent-pink">{error}</p>}
-
-        <input
+        <Field
+          label="Email"
           type="email"
-          placeholder="Email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="border-2 border-bg-primary bg-bg-primary px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent-blue sm:text-sm"
         />
-        <input
+        <Field
+          label="Password"
           type="password"
-          placeholder="Password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
-          className="border-2 border-bg-primary bg-bg-primary px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent-blue sm:text-sm"
         />
 
-        <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Logging in...' : 'Log In'}
+        <Button type="submit" variant="sun" size="md" disabled={isSubmitting} className="mt-1 w-full">
+          {isSubmitting ? 'Logging in...' : 'Log in'}
         </Button>
 
-        <p className="text-center font-mono text-xs text-text-secondary">
-          No account?{' '}
-          <Link to="/register" className="text-accent-blue hover:underline">
-            Register
+        <p className="text-center text-xs text-fg-muted">
+          No account yet?{' '}
+          <Link to="/register" viewTransition className="font-semibold text-pixel hover:underline">
+            Create one
           </Link>
         </p>
-      </form>
-    </div>
+      </div>
+    </form>
   )
 }
 

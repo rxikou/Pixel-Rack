@@ -1,296 +1,445 @@
+import { useRef } from 'react'
 import PropTypes from 'prop-types'
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import Panel from '../components/Panel'
+import { useNavigate } from 'react-router-dom'
+import Button from '../components/Button'
 import Footer from '../components/Footer'
-import EnvironmentThumb from '../components/EnvironmentThumb'
+import LandingNav from '../components/LandingNav'
+import PipelineDemo from '../components/PipelineDemo'
+import PixelCar from '../components/PixelCar'
+import Rack from '../components/Rack'
+import Reveal from '../components/Reveal'
+import SceneCard from '../components/SceneCard'
 import { useAuth } from '../context/AuthContext'
-import landingArt from '../assets/landing-art.webp'
-import startingArt from '../assets/starting-art.webp'
-import theme from '../assets/midnight_velocity.mp3'
+import { DEMO_CARS } from '../data/demoCars'
+import { SCENES } from '../data/environments'
+import hero900 from '../assets/art/hero-900.webp'
+import hero1672 from '../assets/art/hero-1672.webp'
+import emblem480 from '../assets/art/emblem-480.webp'
+import emblem840 from '../assets/art/emblem-840.webp'
 
 const STAGES = ['Collect', 'Organize', 'Showcase']
 
+const TICKER = [
+  'Photo in, sprite out',
+  '96 x 72 pixels',
+  '16 colours a car',
+  'One rack, two scenes',
+  'Free to try',
+  'No account needed for the demo',
+]
+
 const STEPS = [
   {
-    step: '01',
+    number: '01',
     title: 'Photograph',
-    body: 'Shoot your die-cast on any surface. A plain background helps, but the pipeline trims whatever is behind it.',
-    badge: 'bg-sky-500',
-    rule: 'bg-sky-400',
+    body: 'Shoot your die-cast from the side on any plain surface, then drag a box around it. Whatever is outside the box is thrown away.',
   },
   {
-    step: '02',
+    number: '02',
     title: 'Pixelate',
-    body: 'The car is redrawn as a sprite, then locked to a 96x72 canvas and a 16 colour cap so every car matches.',
-    badge: 'bg-fuchsia-500',
-    rule: 'bg-fuchsia-400',
+    body: 'The car is snapped to a small sprite canvas and capped at 16 colours, so every car in your collection shares one look.',
   },
   {
-    step: '03',
+    number: '03',
     title: 'Display',
-    body: 'Your sprite lands on the rack, and you can move it into any environment you have unlocked.',
-    badge: 'bg-green-500',
-    rule: 'bg-green-400',
+    body: 'The sprite lands on your wooden rack, sorted by series. From there you can drive it into the garage or park it at the konbini.',
   },
 ]
 
-const SCENES = [
+const SHOWROOM = [
+  { label: 'Originals', cars: DEMO_CARS.filter((car) => car.series === 'Originals') },
+  { label: 'Muscle Mania', cars: DEMO_CARS.filter((car) => car.series === 'Muscle Mania') },
+]
+
+const BUILD = [
   {
-    id: 'rack',
-    name: 'The Rack',
-    capacity: 'All cars',
-    blurb: 'Your whole collection on a wooden shelf.',
+    title: 'Two ways to draw a car',
+    body: 'A pixelator that runs in your browser for free, and an optional AI redraw on the server for a hand-drawn look. The paid route is capped per user per day.',
   },
   {
-    id: 'garage',
-    name: 'Virtual Garage',
-    capacity: '2 slots',
-    blurb: 'Two cars up on the lift, getting cleaned.',
+    title: 'Fast by default',
+    body: 'Fonts and art are self-hosted and sized for the screen. The landing page ships without the app or the auth SDK, which load only when you need them.',
   },
   {
-    id: 'konbini',
-    name: '7-11 Japan',
-    capacity: '3 slots',
-    blurb: 'Three cars parked under Mt Fuji at dusk.',
+    title: 'Yours alone',
+    body: 'Sign-in is handled by Neon Auth and verified on every request. Each query is scoped to your account, so nobody else can read or touch your rack.',
   },
 ]
 
-// Softer and rounder than the chunky pixel-btn used inside the app, matching
-// the hero treatment in the approved mockup. One text treatment for every
-// variant: white with the black pixel outline, since the outline is what
-// carries contrast and reads fine on yellow as well as blue.
-function HeroButton({ to, icon, children, variant = 'secondary' }) {
-  const SKINS = {
-    primary: 'border-sky-300/60 bg-gradient-to-b from-sky-400 to-sky-600',
-    yellow: 'border-amber-200/70 bg-gradient-to-b from-amber-300 to-amber-500',
-    secondary: 'border-slate-500/70 bg-slate-900/80 hover:bg-slate-800/80',
-  }
+const STACK = ['React 19', 'Vite', 'Tailwind CSS 4', 'Express 5', 'Prisma', 'Neon Postgres', 'sharp', 'Gemini']
 
-  return (
-    <Link
-      to={to}
-      className={`flex w-full sm:w-auto min-w-[9rem] sm:min-w-[11rem] items-center justify-center gap-2 sm:gap-3 rounded-lg border-2 px-5 py-2.5 sm:px-7 sm:py-3.5 text-white shadow-[0_4px_0_rgba(5,7,13,0.55)] transition hover:brightness-110 ${SKINS[variant]}`}
-    >
-      {icon && <img src={icon} alt="" className="pixelated h-6 w-6 sm:h-7 sm:w-7" />}
-      <span className="pixel-text font-pixel text-xl sm:text-2xl uppercase leading-none tracking-wide">
-        {children}
-      </span>
-    </Link>
-  )
-}
-HeroButton.propTypes = {
-  to: PropTypes.string.isRequired,
-  icon: PropTypes.string,
-  children: PropTypes.node.isRequired,
-  variant: PropTypes.oneOf(['primary', 'yellow', 'secondary']),
-}
+// Cars cruising the coast road in the hero painting. Fixed lanes and speeds,
+// so the traffic is the same composition on every visit.
+const TRAFFIC = [
+  { color: '#ffd214', body: 'racer', bottom: '6%', size: 'h-8 w-20 sm:h-10 sm:w-24', duration: 11, delay: 0 },
+  { color: '#f472b6', body: 'van', bottom: '13%', size: 'h-6 w-14 sm:h-7 sm:w-16', duration: 19, delay: -7, reverse: true },
+  { color: '#4ade80', body: 'pickup', bottom: '6%', size: 'h-8 w-20 sm:h-10 sm:w-24', duration: 11, delay: -5.5 },
+]
 
-// Comfortable background level, not a blast: loud autoplaying audio is the
-// single most common reason people bounce off a landing page immediately.
-// Starts muted (browsers block unmuted autoplay anyway) and remembers the
-// visitor's choice, so returning to the page does not surprise them either
-// way.
-const THEME_VOLUME = 0.25
-const MUTE_KEY = 'pixelrack-theme-muted'
+const HERO_STARS = [
+  ['8%', '12%'], ['19%', '7%'], ['27%', '20%'], ['41%', '9%'], ['53%', '16%'],
+  ['64%', '6%'], ['74%', '18%'], ['86%', '10%'], ['93%', '22%'],
+]
 
-function MusicToggle() {
-  const audioRef = useRef(null)
-  const [muted, setMuted] = useState(() => {
-    try {
-      const stored = localStorage.getItem(MUTE_KEY)
-      return stored === null ? true : stored === 'true'
-    } catch {
-      return true
-    }
-  })
+function Hero({ user, onDemo }) {
+  const ref = useRef(null)
+  const frame = useRef(0)
 
-  useEffect(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.volume = THEME_VOLUME
-    if (muted) {
-      audio.pause()
-    } else {
-      // Play can still reject if the browser has not registered a user
-      // gesture yet; that just leaves the toggle showing "muted" to retry.
-      audio.play().catch(() => setMuted(true))
-    }
-  }, [muted])
-
-  function toggle() {
-    setMuted((prev) => {
-      const next = !prev
-      try {
-        localStorage.setItem(MUTE_KEY, String(next))
-      } catch {
-        // Private browsing or storage disabled: the toggle still works for
-        // this visit, it just will not be remembered next time.
-      }
-      return next
+  // The painting and the emblem drift a few pixels against the cursor, in
+  // opposite directions, which reads as depth. Mouse only: on touch there is
+  // no hover position to follow.
+  function handlePointerMove(e) {
+    if (e.pointerType !== 'mouse') return
+    cancelAnimationFrame(frame.current)
+    frame.current = requestAnimationFrame(() => {
+      const el = ref.current
+      if (!el) return
+      const box = el.getBoundingClientRect()
+      el.style.setProperty('--mx', ((e.clientX - box.left) / box.width - 0.5).toFixed(3))
+      el.style.setProperty('--my', ((e.clientY - box.top) / box.height - 0.5).toFixed(3))
     })
   }
 
   return (
-    <>
-      <audio ref={audioRef} src={theme} loop />
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={muted ? 'Play background music' : 'Mute background music'}
-        aria-pressed={!muted}
-        className="pixel-text absolute right-3 top-3 z-10 flex items-center gap-1.5 rounded-md border-2 border-slate-500/70 bg-slate-900/80 px-2 py-1.5 font-mono text-[10px] uppercase tracking-wide text-white transition hover:bg-slate-800/80 sm:right-4 sm:top-4 sm:gap-2 sm:px-3 sm:py-2 sm:text-[11px]"
-      >
-        <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-        {muted ? 'Music Off' : 'Music On'}
-      </button>
-    </>
-  )
-}
-
-function Hero({ user }) {
-  return (
-    <section className="relative flex min-h-screen items-center overflow-hidden border-b-[3px] border-[#05070d]">
+    <section
+      ref={ref}
+      onPointerMove={handlePointerMove}
+      className="relative isolate flex min-h-svh flex-col overflow-hidden border-b-[3px] border-ink"
+      style={{ '--mx': 0, '--my': 0 }}
+    >
       <img
-        src={landingArt}
-        alt="A pixel art PixelRack storefront at sunset, with a truck parked on the coast road"
-        className="pixelated absolute inset-0 h-full w-full object-cover"
+        src={hero900}
+        srcSet={`${hero900} 900w, ${hero1672} 1672w`}
+        sizes="100vw"
+        width={1672}
+        height={941}
+        alt="A pixel art coast road at sunset, with a hot rod parked by the PixelRack garage"
+        fetchPriority="high"
+        className="pixelated absolute inset-0 -z-20 h-full w-full scale-[1.06] object-cover transition-[translate] duration-300 ease-out"
+        style={{ translate: 'calc(var(--mx) * -18px) calc(var(--my) * -10px)' }}
       />
+      {/* darkens the middle, where the copy sits, and leaves the edges vivid */}
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgb(7_10_23/0.78),rgb(7_10_23/0.45)_55%,rgb(7_10_23/0.2))]" />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-night-950/80 to-transparent" />
 
-      {/* The art is dark enough to carry white text on its own, so this only
-          lifts contrast where the copy sits. */}
-      <div className="absolute inset-0 bg-bg-primary/75" />
-
-      <MusicToggle />
-
-      <div className="relative w-full px-4 py-12 sm:px-6 sm:py-14">
-        <div className="mx-auto flex max-w-2xl flex-col items-center text-center">
-          <img
-            src={startingArt}
-            alt="A collector photographing a Hot Wheels car, surrounded by pixel art cars, under the PixelRack banner"
-            className="pixelated w-[min(86vw,60vh,36rem)] drop-shadow-[0_6px_0_rgba(5,7,13,0.45)]"
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        {HERO_STARS.map(([left, top], i) => (
+          <span
+            key={left}
+            className="animate-twinkle absolute h-[3px] w-[3px] bg-white"
+            style={{ left, top, animationDelay: `${-i * 0.5}s` }}
           />
-
-          <div className="mt-5 flex items-center gap-2 font-pixel text-lg uppercase tracking-[0.12em] text-white sm:mt-6 sm:gap-3 sm:text-2xl sm:tracking-[0.15em]">
-            {STAGES.map((stage, i) => (
-              <span key={stage} className="flex items-center gap-2 sm:gap-3">
-                {i > 0 && <span className="text-accent-blue">&gt;</span>}
-                <span className="pixel-text">{stage}</span>
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-6 flex w-full max-w-sm flex-col items-center justify-center gap-3 sm:mt-8 sm:max-w-none sm:flex-row sm:gap-4">
-            {user ? (
-              <HeroButton to="/dashboard" variant="primary">
-                Enter My Rack
-              </HeroButton>
-            ) : (
-              <>
-                <HeroButton to="/login" variant="primary">
-                  Login
-                </HeroButton>
-                <HeroButton to="/register" variant="yellow">
-                  Sign Up
-                </HeroButton>
-              </>
-            )}
-          </div>
-        </div>
+        ))}
+        <span className="animate-shooting-star motion-only absolute left-[12%] top-[10%] h-0.5 w-24 origin-left bg-gradient-to-r from-transparent to-white" />
       </div>
+
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-4 pb-32 pt-20 text-center">
+        <div
+          className="transition-[translate] duration-300 ease-out"
+          style={{ translate: 'calc(var(--mx) * 14px) calc(var(--my) * 9px)' }}
+        >
+          <img
+            src={emblem480}
+            srcSet={`${emblem480} 480w, ${emblem840} 840w`}
+            sizes="(min-width: 640px) 420px, 76vw"
+            width={840}
+            height={730}
+            alt="PixelRack: a collector photographing a toy car, surrounded by pixel art cars"
+            fetchPriority="high"
+            className="pixelated animate-float w-[min(76vw,42vh,26rem)] drop-shadow-[0_8px_0_rgb(5_7_13/0.45)]"
+          />
+        </div>
+
+        <h1 className="px-title animate-rise-in mt-5 text-5xl text-fg sm:text-7xl">
+          Your die-cast, <span className="text-rack">in pixels</span>
+        </h1>
+        <p
+          className="animate-rise-in mt-4 max-w-xl text-sm leading-relaxed text-fg-muted sm:text-base"
+          style={{ animationDelay: '90ms' }}
+        >
+          Photograph a Hot Wheels car, turn it into a 16-bit sprite, and park it on a wooden rack,
+          in a garage, or under Mt Fuji.
+        </p>
+
+        <ol
+          className="animate-rise-in mt-5 flex items-center gap-2 font-pixel text-2xl uppercase tracking-[0.14em] text-fg sm:gap-3 sm:text-3xl"
+          style={{ animationDelay: '160ms' }}
+        >
+          {STAGES.map((stage, i) => (
+            <li key={stage} className="flex items-center gap-2 sm:gap-3">
+              {i > 0 && (
+                <span aria-hidden="true" className="text-pixel">
+                  &gt;
+                </span>
+              )}
+              <span
+                className="animate-glow"
+                style={{ animationDuration: '3s', animationDelay: `${i * 1}s` }}
+              >
+                {stage}
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        <div
+          className="animate-rise-in mt-7 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:max-w-none sm:flex-row sm:items-center"
+          style={{ animationDelay: '240ms' }}
+        >
+          {user ? (
+            <Button to="/dashboard" variant="sun" size="lg">
+              Enter my rack
+            </Button>
+          ) : (
+            <>
+              <Button to="/register" variant="sun" size="lg">
+                Start your rack
+              </Button>
+              <Button variant="pixel" size="lg" onClick={onDemo}>
+                Try the demo
+              </Button>
+            </>
+          )}
+        </div>
+        {!user && (
+          <p className="animate-fade-in mt-3 text-xs text-fg-muted" style={{ animationDelay: '500ms' }}>
+            The demo needs no account and stays in your browser.
+          </p>
+        )}
+      </div>
+
+      <div aria-hidden="true" className="motion-only pointer-events-none absolute inset-x-0 bottom-0 h-40">
+        {TRAFFIC.map((car) => (
+          <div
+            key={`${car.body}-${car.delay}`}
+            className="absolute left-0"
+            style={{
+              bottom: car.bottom,
+              animation: `${car.reverse ? 'drive-by-reverse' : 'drive-by'} ${car.duration}s linear ${car.delay}s infinite`,
+            }}
+          >
+            <div className="relative">
+              <PixelCar
+                color={car.color}
+                body={car.body}
+                flip={car.reverse}
+                className={`animate-idle ${car.size} drop-shadow-[0_3px_0_rgb(0_0_0/0.5)]`}
+              />
+              {/* headlight beam on the road ahead */}
+              <span
+                className={`absolute top-1/2 h-3 w-14 ${car.reverse ? 'right-full bg-gradient-to-l' : 'left-full bg-gradient-to-r'} from-[rgb(254_240_138/0.5)] to-transparent`}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <a
+        href="#how"
+        className="animate-bounce-cue absolute bottom-3 left-1/2 -translate-x-1/2 font-pixel text-xl uppercase tracking-widest text-fg-muted hover:text-rack"
+      >
+        Scroll <span aria-hidden="true">v</span>
+      </a>
     </section>
   )
 }
-Hero.propTypes = { user: PropTypes.object }
+
+Hero.propTypes = {
+  user: PropTypes.object,
+  onDemo: PropTypes.func.isRequired,
+}
+
+function SectionHeading({ id, eyebrow, children, blurb }) {
+  return (
+    <Reveal className="mx-auto max-w-2xl text-center">
+      <p className="px-eyebrow">{eyebrow}</p>
+      <h2 id={id} className="px-title mt-2 text-5xl text-fg sm:text-6xl">
+        {children}
+      </h2>
+      {blurb && <p className="mt-4 text-sm leading-relaxed text-fg-muted sm:text-base">{blurb}</p>}
+    </Reveal>
+  )
+}
+
+SectionHeading.propTypes = {
+  id: PropTypes.string.isRequired,
+  eyebrow: PropTypes.string.isRequired,
+  children: PropTypes.node.isRequired,
+  blurb: PropTypes.string,
+}
 
 function LandingPage() {
-  const { user } = useAuth()
+  const { user, enterDemo } = useAuth()
+  const navigate = useNavigate()
+
+  function startDemo() {
+    enterDemo()
+    navigate('/dashboard', { viewTransition: true })
+  }
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <Hero user={user} />
+    <>
+      <LandingNav user={user} />
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-3 py-6 sm:px-6 sm:py-8">
-        <Panel title="How It Works">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {STEPS.map(({ step, title, body, badge, rule }, i) => (
-              <div key={step} className="relative flex">
-                <div className="pixel-inset flex w-full flex-col bg-bg-primary/60">
-                  {/* colour coded cap, so the three stages read as a sequence */}
-                  <div className={`h-1.5 w-full ${rule}`} />
+      <main id="main">
+        <Hero user={user} onDemo={startDemo} />
 
-                  <div className="flex flex-1 flex-col p-4">
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`pixel-text flex h-9 w-9 shrink-0 items-center justify-center border-2 border-[#05070d] font-pixel text-xl leading-none text-white ${badge}`}
-                      >
-                        {step}
-                      </span>
-                      <h3 className="pixel-text font-pixel text-xl uppercase leading-none tracking-wide text-white">
-                        {title}
-                      </h3>
-                    </div>
-
-                    <p className="mt-3 font-mono text-xs leading-relaxed text-text-secondary">
-                      {body}
-                    </p>
-                  </div>
-                </div>
-
-                {/* connector between stages, desktop only */}
-                {i < STEPS.length - 1 && (
-                  <span
-                    aria-hidden="true"
-                    className="pixel-text absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 font-pixel text-2xl text-accent-blue sm:block"
-                  >
-                    &gt;
-                  </span>
-                )}
-              </div>
+        {/* ticker tape */}
+        <div aria-hidden="true" className="overflow-hidden border-b-[3px] border-ink bg-rack py-1.5 text-ink">
+          <div className="animate-marquee flex w-max font-pixel text-2xl uppercase leading-none tracking-wider">
+            {[...TICKER, ...TICKER].map((item, i) => (
+              <span key={i} className="flex items-center gap-6 pr-6">
+                {item}
+                <span className="h-2 w-2 bg-ink" />
+              </span>
             ))}
           </div>
-        </Panel>
+        </div>
 
-        <Panel title="Where Your Cars Live">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {SCENES.map(({ id, name, capacity, blurb }) => {
-              const to = id === 'rack' ? '/dashboard' : `/${id}`
-              return (
-                <Link
-                  key={id}
-                  to={to}
-                  className="pixel-panel group flex flex-col overflow-hidden bg-bg-primary/40 hover:brightness-110"
-                >
-                  <div className="relative">
-                    <EnvironmentThumb
-                      environmentId={id}
-                      className="h-32 transition duration-200 group-hover:brightness-110"
-                    />
+        <section aria-labelledby="how-heading" className="scroll-mt-20 px-3 py-16 sm:px-6 sm:py-24" id="how">
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              id="how-heading"
+              eyebrow="How it works"
+              blurb="Three steps, about as long as it takes to read them."
+            >
+              Photo in, <span className="text-pixel">sprite out</span>
+            </SectionHeading>
 
-                    {/* scrim so the name stays legible over any artwork */}
-                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#05070d] via-[#05070d]/70 to-transparent" />
+            <Reveal className="px-panel mt-10 p-3 sm:p-6">
+              <PipelineDemo />
+            </Reveal>
 
-                    <span className="pixel-text absolute bottom-2 left-2 right-2 font-pixel text-lg uppercase leading-none tracking-wide text-white">
-                      {name}
-                    </span>
-
-                    <span className="absolute right-2 top-2 border-2 border-[#05070d] bg-sky-600 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wide text-white">
-                      {capacity}
-                    </span>
-                  </div>
-
-                  <p className="flex-1 px-3 py-2 font-mono text-[11px] leading-relaxed text-text-secondary">
-                    {blurb}
-                  </p>
-                </Link>
-              )
-            })}
+            <ol className="mt-6 grid gap-5 md:grid-cols-3">
+              {STEPS.map((step, i) => (
+                <Reveal as="li" key={step.number} delay={i * 110} className="px-panel p-5">
+                  <p className="px-title text-6xl text-rack">{step.number}</p>
+                  <h3 className="px-title mt-3 text-3xl text-fg">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-fg-muted">{step.body}</p>
+                </Reveal>
+              ))}
+            </ol>
           </div>
-        </Panel>
+        </section>
+
+        <section
+          aria-labelledby="showroom-heading"
+          id="showroom"
+          className="scroll-mt-20 border-y-[3px] border-ink bg-night-950/60 px-3 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              id="showroom-heading"
+              eyebrow="The rack"
+              blurb="Every car you add lands on a wooden shelf, grouped by series with a brass plate and a name tag. This is the demo collection."
+            >
+              A shelf worth <span className="text-rack">showing off</span>
+            </SectionHeading>
+
+            <Reveal className="mt-10">
+              <Rack title="Demo Collection" shelves={SHOWROOM} />
+            </Reveal>
+
+            {!user && (
+              <Reveal className="mt-8 flex justify-center">
+                <Button variant="pixel" size="lg" onClick={startDemo}>
+                  Open the demo rack
+                </Button>
+              </Reveal>
+            )}
+          </div>
+        </section>
+
+        <section aria-labelledby="scenes-heading" id="scenes" className="scroll-mt-20 px-3 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading
+              id="scenes-heading"
+              eyebrow="Scenes"
+              blurb="The rack holds everything. Scenes hold a chosen few, and each one reacts when you press a car."
+            >
+              Then take them <span className="text-pixel">somewhere</span>
+            </SectionHeading>
+
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              {SCENES.map((scene, i) => (
+                <Reveal key={scene.id} delay={i * 120}>
+                  <SceneCard scene={scene} />
+                </Reveal>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="build-heading"
+          id="build"
+          className="scroll-mt-20 border-t-[3px] border-ink bg-night-950/60 px-3 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl">
+            <SectionHeading id="build-heading" eyebrow="The build">
+              Small, quick and <span className="text-rack">cheap to run</span>
+            </SectionHeading>
+
+            <div className="mt-10 grid gap-5 md:grid-cols-3">
+              {BUILD.map((item, i) => (
+                <Reveal key={item.title} delay={i * 110} className="px-panel p-5">
+                  <h3 className="px-title text-3xl text-fg">{item.title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-fg-muted">{item.body}</p>
+                </Reveal>
+              ))}
+            </div>
+
+            <Reveal as="ul" aria-label="Technology used" className="mt-8 flex flex-wrap justify-center gap-2">
+              {STACK.map((tech) => (
+                <li key={tech} className="px-chip bg-night-700 text-fg-muted">
+                  {tech}
+                </li>
+              ))}
+            </Reveal>
+          </div>
+        </section>
+
+        <section aria-labelledby="cta-heading" className="relative isolate overflow-hidden border-t-[3px] border-ink px-4 py-20 text-center sm:py-28">
+          <img
+            src={hero900}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="pixelated absolute inset-0 -z-20 h-full w-full object-cover object-bottom"
+          />
+          <div className="absolute inset-0 -z-10 bg-night-950/75" />
+
+          <Reveal>
+            <h2 id="cta-heading" className="px-title text-5xl text-fg sm:text-7xl">
+              Got a car <span className="text-rack">on your desk?</span>
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-fg-muted sm:text-base">
+              That is all you need. It takes one photo to start a rack.
+            </p>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              {user ? (
+                <Button to="/dashboard" variant="sun" size="lg">
+                  Enter my rack
+                </Button>
+              ) : (
+                <>
+                  <Button to="/register" variant="sun" size="lg">
+                    Start your rack
+                  </Button>
+                  <Button variant="ghost" size="lg" onClick={startDemo}>
+                    Try the demo
+                  </Button>
+                </>
+              )}
+            </div>
+          </Reveal>
+        </section>
       </main>
 
-      <Footer />
-    </div>
+      <div className="[&>footer]:mt-0">
+        <Footer />
+      </div>
+    </>
   )
 }
 

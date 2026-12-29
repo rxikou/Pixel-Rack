@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Button from '../components/Button'
+import Field from '../components/Field'
 import { useAuth } from '../context/AuthContext'
 import { apiFetch } from '../api/apiClient'
-import logo from '../assets/pixelrack-logo.png'
 
 function RegisterPage() {
   const { signUp } = useAuth()
@@ -12,20 +12,23 @@ function RegisterPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [usernameError, setUsernameError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
+    setUsernameError('')
     setIsSubmitting(true)
     try {
       // Checked before the auth account is created, so a taken username
-      // cannot leave the user with credentials but no profile.
+      // cannot leave someone with credentials but no profile.
       const { available } = await apiFetch(
         `/api/users/username-available?username=${encodeURIComponent(username)}`,
+        { auth: false },
       )
       if (!available) {
-        setError('That username is already taken')
+        setUsernameError('That username is already taken')
         return
       }
 
@@ -34,7 +37,7 @@ function RegisterPage() {
         method: 'PUT',
         body: JSON.stringify({ username }),
       })
-      navigate('/dashboard')
+      navigate('/dashboard', { viewTransition: true })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -43,59 +46,59 @@ function RegisterPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 px-4">
-      <Link to="/">
-        <img src={logo} alt="PixelRack" className="pixelated w-full max-w-xs" />
-      </Link>
+    <form onSubmit={handleSubmit} className="px-panel animate-rise-in w-full max-w-sm">
+      <div className="bg-night-700 px-5 py-3">
+        <h1 className="px-title text-3xl text-fg">Start your rack</h1>
+      </div>
+      <div className="px-stripe" />
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex w-full max-w-sm flex-col gap-3 border-2 border-bg-container bg-bg-container/40 p-4 sm:p-6"
-      >
-        <h1 className="font-pixel text-xl uppercase tracking-wide text-accent-blue">
-          Register
-        </h1>
+      <div className="flex flex-col gap-4 p-5">
+        {error && (
+          <p role="alert" className="border-[3px] border-ink bg-danger px-3 py-2 text-sm text-fg">
+            {error}
+          </p>
+        )}
 
-        {error && <p className="font-mono text-xs text-accent-pink">{error}</p>}
-
-        <input
+        <Field
+          label="Username"
           type="text"
-          placeholder="Username"
+          autoComplete="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
+          error={usernameError}
           required
-          className="border-2 border-bg-primary bg-bg-primary px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent-blue sm:text-sm"
         />
-        <input
+        <Field
+          label="Email"
           type="email"
-          placeholder="Email"
+          autoComplete="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-          className="border-2 border-bg-primary bg-bg-primary px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent-blue sm:text-sm"
         />
-        <input
+        <Field
+          label="Password"
           type="password"
-          placeholder="Password"
+          autoComplete="new-password"
+          hint="At least 8 characters."
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          required
           minLength={8}
-          className="border-2 border-bg-primary bg-bg-primary px-3 py-2 font-mono text-base text-text-primary outline-none focus:border-accent-blue sm:text-sm"
+          required
         />
 
-        <Button type="submit" variant="primary" disabled={isSubmitting} className="w-full">
-          {isSubmitting ? 'Creating account...' : 'Register'}
+        <Button type="submit" variant="sun" disabled={isSubmitting} className="mt-1 w-full">
+          {isSubmitting ? 'Creating account...' : 'Create account'}
         </Button>
 
-        <p className="text-center font-mono text-xs text-text-secondary">
-          Already have an account?{' '}
-          <Link to="/login" className="text-accent-blue hover:underline">
-            Log In
+        <p className="text-center text-xs text-fg-muted">
+          Already collecting?{' '}
+          <Link to="/login" viewTransition className="font-semibold text-pixel hover:underline">
+            Log in
           </Link>
         </p>
-      </form>
-    </div>
+      </div>
+    </form>
   )
 }
 
