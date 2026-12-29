@@ -1,208 +1,767 @@
 @import 'tailwindcss';
 
+/* PixelRack design system.
+   The palette is lifted from the brand art: the night sky and wet road of the
+   hero painting, the cyan of "PIXEL" and the yellow-to-orange of "RACK" in
+   the logo. Every screen is built from these tokens and the handful of
+   component classes below, which is what makes the app read as one place. */
 @theme {
-  --font-pixel: 'Jersey 10', system-ui, sans-serif;
-  --font-mono: 'Roboto Mono', ui-monospace, monospace;
+  --font-pixel: 'Jersey 10', 'Courier New', monospace;
+  --font-mono: 'Roboto Mono Variable', ui-monospace, 'Cascadia Mono', Menlo, monospace;
 
-  --color-bg-primary: #0f172a;
-  --color-bg-container: #1e293b;
-  --color-accent-blue: #38bdf8;
-  --color-accent-pink: #f472b6;
-  --color-accent-green: #4ade80;
-  --color-text-primary: #f8fafc;
-  --color-text-secondary: #94a3b8;
+  --color-ink: #05070d;
+  --color-night-950: #070a17;
+  --color-night-900: #0b1020;
+  --color-night-800: #111a33;
+  --color-night-700: #18244a;
+  --color-night-600: #243363;
+  --color-night-500: #3a4c85;
+
+  --color-pixel: #38bdf8;
+  --color-pixel-deep: #0284c7;
+  --color-rack: #ffd214;
+  --color-rack-deep: #f59e0b;
+  --color-ember: #ff7a3d;
+  --color-rose: #f472b6;
+  --color-mint: #4ade80;
+  --color-danger: #ef4444;
+
+  --color-fg: #f8fafc;
+  --color-fg-muted: #a9b7d6;
+  --color-fg-dim: #7384ab;
+
+  --color-wood-200: #e6b877;
+  --color-wood-400: #b9783a;
+  --color-wood-600: #7c4a1f;
+  --color-wood-800: #4a2a10;
+  --color-wood-950: #24130a;
 
   --spacing: 4px;
+  --ease-arcade: cubic-bezier(0.2, 0.9, 0.3, 1.25);
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+  background-color: var(--color-night-900);
 }
 
 body {
   margin: 0;
-  background-color: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  min-height: 100dvh;
+  color: var(--color-fg);
   font-family: var(--font-mono);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* A page with an open dialog should not scroll behind it. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--color-rack);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-rack);
+  outline-offset: 2px;
 }
 
 .pixelated {
   image-rendering: pixelated;
 }
 
-/* Tuber-Simulator-style chunky UI. The defining traits of that look are a
-   hard black outline on every element, a bevel (light top edge, dark bottom)
-   so panels read as raised, and text outlined in black rather than shadowed. */
-.pixel-panel {
-  border: 3px solid #05070d;
-  box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.18),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
-    0 3px 0 #05070d;
+/* ---------- Type ---------- */
+
+/* Display text: the pixel face, outlined in ink so it holds up over artwork
+   as well as over flat panels. paint-order puts the stroke behind the fill,
+   which keeps the letter shapes crisp. */
+.px-title {
+  font-family: var(--font-pixel);
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: 0.04em;
+  -webkit-text-stroke: 0.16em var(--color-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.1em 0 var(--color-ink);
 }
 
-/* Same treatment, but pressed in rather than raised. */
-.pixel-inset {
-  border: 3px solid #05070d;
-  box-shadow:
-    inset 0 3px 0 rgba(0, 0, 0, 0.55),
-    inset 0 -2px 0 rgba(255, 255, 255, 0.08);
+/* The two-tone wordmark treatment, for headings that echo the logo. */
+.px-duo {
+  background: linear-gradient(
+    to bottom,
+    var(--tone-a, #7dd3fc) 0 45%,
+    var(--tone-b, var(--color-pixel)) 45% 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0;
+  filter: drop-shadow(0 0.08em 0 var(--color-ink)) drop-shadow(0.06em 0 0 var(--color-ink))
+    drop-shadow(-0.06em 0 0 var(--color-ink)) drop-shadow(0 -0.06em 0 var(--color-ink));
+}
+.px-duo-sun {
+  --tone-a: #fff27a;
+  --tone-b: var(--color-rack-deep);
 }
 
-.pixel-text {
-  text-shadow:
-    -1px -1px 0 #05070d,
-    0 -1px 0 #05070d,
-    1px -1px 0 #05070d,
-    -1px 0 0 #05070d,
-    1px 0 0 #05070d,
-    -1px 1px 0 #05070d,
-    0 1px 0 #05070d,
-    1px 1px 0 #05070d;
+.px-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-pixel);
 }
 
-/* Chunky button: raised, and physically depresses on click. */
-.pixel-btn {
-  border: 3px solid #05070d;
+/* ---------- Surfaces ---------- */
+
+/* Raised panel: hard ink outline, lit top edge, shaded bottom edge and a
+   solid drop. No blur anywhere, so it reads as a sprite, not a card. */
+.px-panel {
+  background: var(--color-night-800);
+  border: 3px solid var(--color-ink);
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.4),
-    0 4px 0 #05070d;
+    inset 0 3px 0 rgb(255 255 255 / 0.1),
+    inset 0 -3px 0 rgb(0 0 0 / 0.4),
+    0 5px 0 var(--color-ink);
+}
+
+/* Pressed-in well, for readouts and inputs. */
+.px-inset {
+  background: var(--color-night-950);
+  border: 3px solid var(--color-ink);
+  box-shadow:
+    inset 0 3px 0 rgb(0 0 0 / 0.6),
+    inset 0 -2px 0 rgb(255 255 255 / 0.07);
+}
+
+/* The brand stripe: cyan, yellow, ember in hard steps, straight from the
+   logo. It caps the nav and every panel header. */
+.px-stripe {
+  height: 4px;
+  background: linear-gradient(
+    to right,
+    var(--color-pixel) 0 46%,
+    var(--color-rack) 46% 80%,
+    var(--color-ember) 80% 100%
+  );
+}
+
+.px-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border: 2px solid var(--color-ink);
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---------- Buttons ---------- */
+
+.px-btn {
+  --btn: var(--color-night-600);
+  --btn-text: var(--color-fg);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  overflow: hidden;
+  cursor: pointer;
+  border: 3px solid var(--color-ink);
+  background: var(--btn);
+  color: var(--btn-text);
+  font-family: var(--font-pixel);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 3px 0 rgb(255 255 255 / 0.3),
+    inset 0 -4px 0 rgb(0 0 0 / 0.32),
+    0 4px 0 var(--color-ink);
   transition:
-    transform 60ms,
-    box-shadow 60ms;
+    transform 70ms,
+    box-shadow 70ms,
+    filter 120ms;
 }
-.pixel-btn:active:not(:disabled) {
+/* A light sweep on hover: the one flourish every button shares. */
+.px-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.35), transparent);
+  transform: translateX(-140%) skewX(-18deg);
+  pointer-events: none;
+}
+.px-btn:hover:not(:disabled)::after {
+  transform: translateX(330%) skewX(-18deg);
+  transition: transform 520ms ease-out;
+}
+.px-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.px-btn:active:not(:disabled) {
   transform: translateY(3px);
   box-shadow:
-    inset 0 3px 0 rgba(255, 255, 255, 0.2),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.4),
-    0 1px 0 #05070d;
+    inset 0 3px 0 rgb(255 255 255 / 0.2),
+    inset 0 -2px 0 rgb(0 0 0 / 0.32),
+    0 1px 0 var(--color-ink);
+}
+.px-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.px-btn-sun {
+  --btn: var(--color-rack);
+  --btn-text: var(--color-ink);
+}
+.px-btn-pixel {
+  --btn: var(--color-pixel);
+  --btn-text: var(--color-ink);
+}
+.px-btn-mint {
+  --btn: var(--color-mint);
+  --btn-text: var(--color-ink);
+}
+.px-btn-danger {
+  --btn: var(--color-danger);
+}
+.px-btn-ghost {
+  --btn: rgb(11 16 32 / 0.72);
 }
 
-/* Animated background: the grid tile is 28px, so translating exactly one
-   tile loops seamlessly. Transform (not background-position) keeps it on
-   the compositor instead of repainting every frame. */
-@keyframes grid-drift {
+/* ---------- Forms ---------- */
+
+.px-input {
+  width: 100%;
+  border: 3px solid var(--color-ink);
+  background: var(--color-night-950);
+  padding: 0.625rem 0.75rem;
+  color: var(--color-fg);
+  /* 16px stops iOS zooming the page when a field takes focus. */
+  font-size: 1rem;
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.55);
+  outline: none;
+  transition: border-color 120ms;
+}
+.px-input::placeholder {
+  color: var(--color-fg-dim);
+}
+.px-input:focus-visible {
+  border-color: var(--color-pixel);
+  outline: none;
+}
+.px-input[aria-invalid='true'] {
+  border-color: var(--color-danger);
+}
+
+/* ---------- Dialog ---------- */
+
+.px-dialog {
+  margin: auto;
+  width: min(100vw - 1.5rem, var(--dialog-width, 36rem));
+  max-height: min(100dvh - 1.5rem, 46rem);
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  color: inherit;
+}
+.px-dialog::backdrop {
+  background: rgb(5 7 13 / 0.78);
+  backdrop-filter: blur(3px);
+}
+.px-dialog[open] {
+  animation: dialog-in 260ms var(--ease-arcade) both;
+}
+.px-dialog[open]::backdrop {
+  animation: fade-in 200ms ease-out both;
+}
+
+/* ---------- The wooden rack ---------- */
+
+/* Each shelf group is a grid of fixed-height rows. The planks are painted as
+   a repeating background with the same period as the rows, so every row gets
+   a full-width plank however many cars happen to be on it, and the layout
+   needs no JavaScript to know how many fit across. */
+.shelf-grid {
+  --slot: 6.25rem;
+  --row: 6rem;
+  --plank: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--slot), 1fr));
+  grid-auto-rows: var(--row);
+  padding-inline: 0.5rem;
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgb(0 0 0 / 0.62) 0,
+      rgb(0 0 0 / 0.18) 26px,
+      transparent 46px,
+      transparent calc(var(--row) - var(--plank)),
+      var(--color-wood-200) calc(var(--row) - var(--plank)),
+      var(--color-wood-200) calc(var(--row) - var(--plank) + 3px),
+      var(--color-wood-400) calc(var(--row) - var(--plank) + 3px),
+      var(--color-wood-600) calc(var(--row) - 4px),
+      var(--color-ink) calc(var(--row) - 4px),
+      var(--color-ink) var(--row)
+    );
+}
+@media (min-width: 640px) {
+  .shelf-grid {
+    --slot: 8rem;
+    --row: 7.25rem;
+    padding-inline: 1rem;
+  }
+}
+
+.wood-grain {
+  background-color: var(--color-wood-800);
+  background-image:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 1px, transparent 1px 7px),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 19px),
+    repeating-linear-gradient(90deg, rgb(255 236 200 / 0.07) 0 1px, transparent 1px 31px);
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes fade-in {
   from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-28px, -28px, 0);
+    opacity: 0;
   }
 }
-
-@keyframes glow-drift {
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+/* Stepped pop: appears in a few hard frames, the way a sprite would. */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes drop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(3px);
+  }
+  80% {
+    transform: translateY(-2px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes float-bob {
   0%,
   100% {
-    transform: translate3d(-6%, -3%, 0) scale(1);
-    opacity: 0.5;
+    transform: translateY(0);
   }
   50% {
-    transform: translate3d(6%, 3%, 0) scale(1.15);
-    opacity: 0.85;
+    transform: translateY(-10px);
   }
 }
-
-@keyframes float-up {
-  0% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
-  }
-  10%,
-  80% {
-    opacity: 0.55;
-  }
+@keyframes twinkle {
+  0%,
   100% {
-    transform: translate3d(0, -110vh, 0);
-    opacity: 0;
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
   }
 }
-
-@keyframes scan-sweep {
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(24deg) scaleX(0.3);
+  }
+  4% {
+    opacity: 1;
+  }
+  12%,
+  100% {
+    opacity: 0;
+    transform: translate3d(34vw, 15vw, 0) rotate(24deg) scaleX(1);
+  }
+}
+@keyframes drive-by {
   from {
-    transform: translate3d(0, -20vh, 0);
+    transform: translate3d(-20vw, 0, 0);
   }
   to {
-    transform: translate3d(0, 120vh, 0);
+    transform: translate3d(120vw, 0, 0);
   }
 }
-
-.animate-grid-drift {
-  animation: grid-drift 6s linear infinite;
+@keyframes drive-by-reverse {
+  from {
+    transform: translate3d(120vw, 0, 0);
+  }
+  to {
+    transform: translate3d(-20vw, 0, 0);
+  }
 }
-.animate-glow-drift {
-  animation: glow-drift 18s ease-in-out infinite;
+/* Two-frame engine idle, stepped so it stays on the pixel grid. */
+@keyframes idle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.5%);
+  }
 }
-.animate-float-up {
-  animation: float-up linear infinite;
-}
-.animate-scan-sweep {
-  animation: scan-sweep 9s linear infinite;
-}
-
-/* Scene interactions: a wash (soap bubbles rising plus a shine sweep across
-   the car) and a sparkle, both built from CSS rather than sprite frames. */
-@keyframes bubble-rise {
+@keyframes drive-in {
   0% {
-    transform: translateY(0) scale(0.6);
     opacity: 0;
+    transform: translateX(var(--from, -160%));
   }
   20% {
-    opacity: 0.9;
+    opacity: 1;
+  }
+  78% {
+    transform: translateX(4%);
   }
   100% {
-    transform: translateY(-64px) scale(1.1);
-    opacity: 0;
+    transform: translateX(0);
   }
 }
-
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes glow-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  3% {
+    opacity: 0.35;
+  }
+  6% {
+    opacity: 0.95;
+  }
+  9% {
+    opacity: 0.5;
+  }
+  12%,
+  62% {
+    opacity: 1;
+  }
+  64% {
+    opacity: 0.6;
+  }
+  66% {
+    opacity: 1;
+  }
+}
+@keyframes mote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  15%,
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(18px, -90px, 0);
+  }
+}
+@keyframes shimmer-x {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 240px 0;
+  }
+}
+@keyframes road-dash {
+  to {
+    background-position: -48px 0;
+  }
+}
+@keyframes scan-y {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(100%);
+  }
+}
+@keyframes scan-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes scan-bar {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1) rotate(40deg);
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes bubble-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-140%) scale(1.15);
+  }
+}
 @keyframes shine-across {
   from {
     transform: translateX(-120%) skewX(-20deg);
   }
   to {
-    transform: translateX(320%) skewX(-20deg);
+    transform: translateX(340%) skewX(-20deg);
   }
 }
-
 @keyframes sparkle-pop {
   0% {
-    transform: scale(0) rotate(0deg);
     opacity: 0;
+    transform: scale(0) rotate(0deg);
   }
   40% {
-    transform: scale(1.2) rotate(20deg);
     opacity: 1;
+    transform: scale(1.25) rotate(20deg);
   }
   100% {
+    opacity: 0;
     transform: scale(0.4) rotate(45deg);
+  }
+}
+@keyframes headlight-flash {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  35% {
+    opacity: 1;
+  }
+  25%,
+  50% {
+    opacity: 0.15;
+  }
+  60%,
+  85% {
+    opacity: 0.95;
+  }
+}
+@keyframes caret {
+  50% {
     opacity: 0;
   }
 }
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes bounce-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
 
+.animate-fade-in {
+  animation: fade-in 400ms ease-out both;
+}
+.animate-rise-in {
+  animation: rise-in 520ms var(--ease-arcade) both;
+}
+.animate-pop-in {
+  animation: pop-in 420ms var(--ease-arcade) both;
+}
+.animate-drop-in {
+  animation: drop-in 460ms ease-out both;
+}
+.animate-float {
+  animation: float-bob 6s ease-in-out infinite;
+}
+.animate-twinkle {
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+.animate-shooting-star {
+  animation: shooting-star 9s linear infinite;
+}
+.animate-idle {
+  animation: idle 0.7s steps(2, jump-none) infinite;
+}
+.animate-drive-in {
+  animation: drive-in 900ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+.animate-marquee {
+  animation: marquee 32s linear infinite;
+}
+.animate-glow {
+  animation: glow-pulse 4.5s ease-in-out infinite;
+}
+.animate-flicker {
+  animation: flicker 7s linear infinite;
+}
+.animate-mote {
+  animation: mote 9s linear infinite;
+}
+.animate-burst {
+  animation: burst 700ms ease-out both;
+}
+.animate-spin-slow {
+  animation: spin-slow 14s linear infinite;
+}
 .animate-bubble-rise {
-  animation: bubble-rise 1.4s ease-out forwards;
+  animation: bubble-rise 1.4s ease-out both;
 }
 .animate-shine-across {
-  animation: shine-across 1s ease-in-out forwards;
+  animation: shine-across 1s ease-in-out both;
 }
 .animate-sparkle-pop {
-  animation: sparkle-pop 1s ease-out forwards;
+  animation: sparkle-pop 1s ease-out both;
+}
+.animate-headlight {
+  animation: headlight-flash 1.3s linear both;
+}
+.animate-caret {
+  animation: caret 1s steps(1) infinite;
+}
+.animate-toast-in {
+  animation: toast-in 240ms ease-out both;
+}
+.animate-bounce-cue {
+  animation: bounce-cue 1.6s ease-in-out infinite;
 }
 
-/* Motion can be uncomfortable for some viewers; hold everything still. */
-@media (prefers-reduced-motion: reduce) {
-  .animate-bubble-rise,
-  .animate-shine-across,
-  .animate-sparkle-pop {
-    animation: none;
+/* Scroll reveal. Elements start slightly low and transparent and settle as
+   they enter the viewport (see hooks/useReveal). --reveal-delay staggers
+   siblings. */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 620ms ease-out,
+    transform 620ms var(--ease-arcade);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Page changes cross-fade with a small stepped slide, where the browser
+   supports view transitions. Elsewhere navigation is simply instant. */
+@keyframes vt-out {
+  to {
     opacity: 0;
+    transform: translateY(-8px);
   }
-  .animate-grid-drift,
-  .animate-glow-drift,
-  .animate-float-up,
-  .animate-scan-sweep {
+}
+@keyframes vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+::view-transition-old(root) {
+  animation: vt-out 140ms steps(4) both;
+}
+::view-transition-new(root) {
+  animation: vt-in 260ms steps(7) both;
+}
+
+/* Motion is decoration here, never information, so all of it can go. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+  .motion-only {
+    display: none !important;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
     animation: none;
   }
 }
